@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>图片字幕生成器 · ONE</title>
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root{--bg:#0b0c0e;--panel:#13161a;--panel-2:#171b20;--text:#e7ebee;--muted:#9aa4af;--primary:#4f8cff;--primary-2:#2f6dff;--border:#1f242b;--danger:#ff5c5c;--shadow:0 8px 24px rgba(0,0,0,.25);--radius:14px;--focus:#82aaff}
+    @media (prefers-color-scheme: light){
+      :root{--bg:#f7f8fa;--panel:#ffffff;--panel-2:#f0f2f5;--text:#131722;--muted:#5b6570;--primary:#2a6cff;--primary-2:#1e56d6;--border:#e5e9f0;--danger:#dc3d3d;--shadow:0 8px 24px rgba(16,24,40,.1);--focus:#2a6cff}
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .wrap{max-width:1200px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+    .title{font-size:22px;margin:0 0 8px 0;letter-spacing:.2px}
+    body[data-style="mi"]{--bg:#f7f8fa;--panel:#ffffff;--panel-2:#f5f7fb;--text:#1f2329;--muted:#6b7280;--primary:#ff6900;--primary-2:#ff8c36;--border:#e6e9ef;--danger:#dc3d3d;--focus:#ff6900}
+    body[data-style="dopamine"]{--bg:linear-gradient(180deg,#0b0c0e 0%,#151821 100%);--panel:#121622;--panel-2:#1a1f2e;--text:#fdfcff;--muted:#b8c1cc;--primary:#ff3d82;--primary-2:#7c5cff;--border:#2a3140;--danger:#ff5c5c;--focus:#ff3d82}
+    .stylebar{display:flex;justify-content:flex-end;align-items:center;gap:8px;color:var(--muted)}
+    .stylebar select{height:32px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);padding:0 10px}
+    .grid{display:grid;grid-template-columns:380px 1fr;gap:16px}
+    .panel{display:flex;flex-direction:column;gap:8px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .card-title{font-weight:600;color:var(--muted);margin-bottom:8px}
+    .uploader{display:flex;align-items:center;gap:10px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .05s ease}
+    .btn[disabled]{opacity:.4;cursor:not-allowed}
+    .file-name{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+    .error{margin-top:6px;font-size:12px;color:var(--danger)}
+    .rows{display:grid;grid-template-columns:1fr;gap:10px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .row span.label{min-width:72px;color:var(--muted)}
+    .row input[type="number"],.row input[type="color"],.row select{height:36px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);padding:0 10px;min-width:120px;transition:border-color .15s ease,box-shadow .15s ease}
+    .inline{display:flex;align-items:center;gap:6px}
+    .unit{color:var(--muted)}
+    textarea{width:100%;min-height:140px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);color:var(--text);padding:10px 12px;resize:vertical;transition:border-color .15s ease,box-shadow .15s ease}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .primary{height:40px;border:none;border-radius:12px;background:linear-gradient(180deg,var(--primary),var(--primary-2));color:#fff;padding:0 16px;cursor:pointer;transition:filter .15s ease,transform .05s ease}
+    .ghost{height:40px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);color:var(--text);padding:0 16px;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .05s ease}
+    .primary[disabled],.ghost[disabled]{opacity:.4;cursor:not-allowed}
+    .preview-card{height:100%;display:flex;flex-direction:column}
+    .canvas-wrap{position:relative;background:var(--panel-2);border:1px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:360px;overflow:hidden}
+    canvas{max-width:100%;height:auto;display:block}
+    .placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,160,80,.96);color:#fff;padding:10px 16px;border-radius:999px;box-shadow:var(--shadow);font-size:13px}
+    .hidden{display:none}
+    .btn:hover,.ghost:hover{background:var(--panel);border-color:var(--border)}
+    .primary:hover{filter:brightness(1.05)}
+    .btn:active,.ghost:active,.primary:active{transform:translateY(1px)}
+    .row input[type="number"]:focus-visible,
+    .row input[type="color"]:focus-visible,
+    .row select:focus-visible,
+    textarea:focus-visible,
+    .btn:focus-visible,
+    .primary:focus-visible,
+    .ghost:focus-visible{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in oklab, var(--focus) 30%, transparent)}
+    @media (max-width:1100px){.grid{grid-template-columns:1fr}}
+    @media (max-width:640px){.wrap{padding:16px}.grid{gap:12px}.row span.label{min-width:64px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">图片字幕生成器</h1>
+    <div class="stylebar" aria-label="界面风格切换">
+      <span>界面风格</span>
+      <select id="styleSelect" aria-label="界面风格">
+        <option value="mi">小米简洁</option>
+        <option value="dopamine">多巴胺彩色</option>
+      </select>
+    </div>
+    <div class="grid">
+      <section class="panel">
+        <div class="card">
+          <div class="card-title">上传图片</div>
+          <div class="uploader">
+            <label class="btn" for="fileInput">选择图片</label>
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/jpg,image/webp" hidden>
+            <span id="fileName" class="file-name">未选择图片</span>
+          </div>
+          <div id="fileError" class="error hidden"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">字幕设置</div>
+          <div class="rows">
+            <label class="row">
+              <span class="label">字幕高度</span>
+              <div class="inline">
+                <input id="lineHeight" type="number" min="24" max="200" value="80">
+                <span class="unit">px</span>
+              </div>
+            </label>
+            <label class="row">
+              <span class="label">字体大小</span>
+              <div class="inline">
+                <input id="fontSize" type="number" min="12" max="160" value="40">
+                <span class="unit">px</span>
+              </div>
+            </label>
+            <label class="row">
+              <span class="label">字体颜色</span>
+              <input id="fontColor" type="color" value="#ffffff">
+            </label>
+            <label class="row">
+              <span class="label">轮廓颜色</span>
+              <input id="strokeColor" type="color" value="#000000">
+            </label>
+            <label class="row">
+              <span class="label">字体样式</span>
+              <select id="fontFamily">
+                <option value="'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif">微软雅黑</option>
+                <option value="'Source Han Sans CN', 'Noto Sans SC', 'PingFang SC', Arial, sans-serif">思源黑体</option>
+                <option value="'PingFang SC', 'Microsoft YaHei', Arial, sans-serif">苹方</option>
+                <option value="'OPPOSans', 'Noto Sans', Arial, sans-serif">OPPOSans</option>
+                <option value="Arial, Helvetica, sans-serif">Arial</option>
+                <option value="'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif">Inter</option>
+              </select>
+            </label>
+            <label class="row">
+              <span class="label">字体粗细</span>
+              <select id="fontWeight">
+                <option value="400">正常</option>
+                <option value="300">细</option>
+                <option value="500">中</option>
+                <option value="600">粗</option>
+                <option value="700">加粗</option>
+                <option value="900">黑</option>
+              </select>
+            </label>
+          </div>
+          <div id="fontPreview" style="margin-top:8px;font-size:16px;color:var(--muted);padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px dashed var(--border);">
+            字体预览：这是一行示例文本 ABC 123
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">字幕内容</div>
+          <textarea id="lines" rows="8" placeholder="每一行代表一条字幕"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-title">水印设置</div>
+          <div class="rows">
+            <label class="row">
+              <span class="label">水印类型</span>
+              <select id="wmType">
+                <option value="none">无</option>
+                <option value="image">图片水印</option>
+                <option value="text">文字水印</option>
+              </select>
+            </label>
+            <label class="row" id="wmImageRow">
+              <span class="label">水印图片</span>
+              <div class="inline">
+                <label class="btn" for="wmFileInput">选择图片</label>
+                <input id="wmFileInput" type="file" accept="image/png,image/jpeg,image/jpg,image/webp" hidden>
+                <span id="wmFileName" class="file-name">未选择</span>
+              </div>
+            </label>
+            <label class="row" id="wmTextRow">
+              <span class="label">水印文字</span>
+              <input id="wmText" type="text" placeholder="例如：大野专属">
+            </label>
+            <label class="row">
+              <span class="label">水印数量</span>
+              <div class="inline">
+                <input id="wmCount" type="number" min="1" max="9" value="1">
+                <span class="unit">个</span>
+              </div>
+            </label>
+            <label class="row">
+              <span class="label">大小比例</span>
+              <div class="inline">
+                <input id="wmSize" type="number" min="5" max="40" value="20">
+                <span class="unit">% 宽度</span>
+              </div>
+            </label>
+            <label class="row">
+              <span class="label">位置</span>
+              <select id="wmPosition">
+                <option value="center">居中</option>
+                <option value="top-left">左上</option>
+                <option value="top-right">右上</option>
+                <option value="bottom-left">左下</option>
+                <option value="bottom-right">右下</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btnRender" class="primary" aria-label="生成字幕图片" disabled>生成字幕图片</button>
+          <button id="btnSave" class="ghost" aria-label="保存图片" disabled>保存图片</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="card preview-card">
+          <div class="card-title">预览</div>
+          <div class="canvas-wrap">
+            <canvas id="canvas"></canvas>
+            <div id="previewPlaceholder" class="placeholder">未选择图片，选择图片后将显示预览</div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">字幕图片生成成功！</div>
+  </div>
+  <script>
+    ;(function(){
+      const qs=s=>document.querySelector(s)
+      const fileInput=qs('#fileInput')
+      const fileName=qs('#fileName')
+      const fileError=qs('#fileError')
+      const lineHeightInput=qs('#lineHeight')
+      const fontSizeInput=qs('#fontSize')
+      const fontColorInput=qs('#fontColor')
+      const strokeColorInput=qs('#strokeColor')
+      const fontFamilySelect=qs('#fontFamily')
+      const fontWeightSelect=qs('#fontWeight')
+      const fontPreview=qs('#fontPreview')
+      const linesInput=qs('#lines')
+      const wmTypeSelect=qs('#wmType')
+      const wmFileInput=qs('#wmFileInput')
+      const wmFileName=qs('#wmFileName')
+      const wmTextInput=qs('#wmText')
+      const wmCountInput=qs('#wmCount')
+      const wmSizeInput=qs('#wmSize')
+      const wmPositionSelect=qs('#wmPosition')
+      const wmImageRow=qs('#wmImageRow')
+      const wmTextRow=qs('#wmTextRow')
+      const btnRender=qs('#btnRender')
+      const btnSave=qs('#btnSave')
+      const canvas=qs('#canvas')
+      const toast=qs('#toast')
+      const placeholder=qs('#previewPlaceholder')
+      const styleSelect=qs('#styleSelect')
+      const ctx=canvas.getContext('2d')
+      const maxSize=20*1024*1024
+      const gapY=0
+      const marginBottom=0
+      let image=null
+      let baseWidth=0
+      let baseHeight=0
+      let hasRendered=false
+      let watermarkImg=null
+      let watermarkLoaded=false
+      function showError(msg){
+        if(!msg){fileError.textContent='';fileError.classList.add('hidden');return}
+        fileError.textContent=msg
+        fileError.classList.remove('hidden')
+      }
+      function handleFile(e){
+        const file=e.target.files&&e.target.files[0]
+        image=null
+        hasRendered=false
+        if(!file){
+          fileName.textContent='未选择图片'
+          btnRender.disabled=true
+          btnSave.disabled=true
+          showError('')
+          ctx.clearRect(0,0,canvas.width,canvas.height)
+          if(placeholder) placeholder.classList.remove('hidden')
+          return
+        }
+        if(!/image\/(png|jpe?g|webp)/i.test(file.type)){
+          showError('请上传 JPG/PNG/WEBP 图片')
+          fileName.textContent='格式不支持'
+          btnRender.disabled=true
+          btnSave.disabled=true
+          ctx.clearRect(0,0,canvas.width,canvas.height)
+          if(placeholder) placeholder.classList.remove('hidden')
+          return
+        }
+        if(file.size>maxSize){
+          showError('图片超过 20MB，请更换图片')
+          fileName.textContent='文件过大'
+          btnRender.disabled=true
+          btnSave.disabled=true
+          ctx.clearRect(0,0,canvas.width,canvas.height)
+          if(placeholder) placeholder.classList.remove('hidden')
+          return
+        }
+        showError('')
+        fileName.textContent=file.name
+        const img=new Image()
+        img.onload=function(){
+          image=img
+          baseWidth=img.naturalWidth||img.width
+          baseHeight=img.naturalHeight||img.height
+          btnRender.disabled=false
+          hasRendered=false
+          render()
+          if(placeholder) placeholder.classList.add('hidden')
+        }
+        img.onerror=function(){
+          showError('图片加载失败，请重试')
+          btnRender.disabled=true
+          btnSave.disabled=true
+          ctx.clearRect(0,0,canvas.width,canvas.height)
+          if(placeholder) placeholder.classList.remove('hidden')
+        }
+        const url=URL.createObjectURL(file)
+        img.src=url
+      }
+      function getNumber(input,def,min,max){
+        const v=parseInt(input.value,10)
+        if(isNaN(v))return def
+        if(min!=null&&v<min)return min
+        if(max!=null&&v>max)return max
+        return v
+      }
+      function applyFontPreview(){
+        const fontSize=getNumber(fontSizeInput,40,12,160)
+        const fontFamily=fontFamilySelect.value||"Arial, sans-serif"
+        const fontWeight=fontWeightSelect.value||'400'
+        if(fontPreview){
+          fontPreview.style.fontFamily=fontFamily
+          fontPreview.style.fontWeight=fontWeight
+          fontPreview.style.fontSize=fontSize+'px'
+        }
+      }
+      function updateWatermarkUI(){
+        const t=wmTypeSelect?wmTypeSelect.value:'none'
+        if(wmImageRow)wmImageRow.style.display=(t==='image')?'flex':'none'
+        if(wmTextRow)wmTextRow.style.display=(t==='text')?'flex':'none'
+      }
+      function handleWatermarkFile(e){
+        const file=e.target.files&&e.target.files[0]
+        watermarkImg=null
+        watermarkLoaded=false
+        if(wmFileName){
+          if(!file){
+            wmFileName.textContent='未选择'
+          }else if(!/image\/(png|jpe?g|webp)/i.test(file.type)){
+            wmFileName.textContent='格式不支持'
+          }else{
+            wmFileName.textContent=file.name
+          }
+        }
+        if(!file||!/image\/(png|jpe?g|webp)/i.test(file.type)){
+          scheduleRender()
+          return
+        }
+        const img=new Image()
+        img.onload=function(){
+          watermarkImg=img
+          watermarkLoaded=true
+          scheduleRender()
+        }
+        img.onerror=function(){
+          if(wmFileName)wmFileName.textContent='加载失败'
+          watermarkImg=null
+          watermarkLoaded=false
+          scheduleRender()
+        }
+        img.src=URL.createObjectURL(file)
+      }
+      function computeBestSliceCanvas(img,w,hImage,lineHeight){
+        const usedHeight=Math.min(lineHeight,hImage)
+        const sliceCanvas=document.createElement('canvas')
+        sliceCanvas.width=w
+        sliceCanvas.height=usedHeight
+        const sliceCtx=sliceCanvas.getContext('2d')
+        const srcY=hImage-usedHeight
+        sliceCtx.drawImage(img,0,srcY,w,usedHeight,0,0,w,usedHeight)
+        return sliceCanvas
+      }
+      function render(){
+        if(!image)return
+        const w=baseWidth
+        const hImage=baseHeight
+        const raw=linesInput.value.split('\n').map(s=>s.trim()).filter(Boolean)
+        const lineHeight=getNumber(lineHeightInput,80,24,200)
+        const fontSize=getNumber(fontSizeInput,40,12,160)
+        const fontColor=fontColorInput.value||'#ffffff'
+        const strokeColor=strokeColorInput.value||'#000000'
+        const fontFamily=fontFamilySelect.value||"Arial, sans-serif"
+        const fontWeight=fontWeightSelect.value||'400'
+        const wmType=wmTypeSelect?wmTypeSelect.value:'none'
+        const wmCount=getNumber(wmCountInput,1,1,9)
+        const wmSizePercent=getNumber(wmSizeInput,20,5,40)
+        const wmPosition=wmPositionSelect?wmPositionSelect.value:'center'
+        const wmText=(wmTextInput&&wmTextInput.value.trim())||''
+        const totalLines=raw.length
+        if(totalLines===0){
+          canvas.width=w
+          canvas.height=hImage
+          ctx.drawImage(image,0,0,w,hImage)
+          btnSave.disabled=true
+          if(placeholder) placeholder.classList.add('hidden')
+          return
+        }
+        const totalCaptionHeight=totalLines*lineHeight+marginBottom
+        const hCanvas=hImage+totalCaptionHeight
+        if(canvas.width!==w||canvas.height!==hCanvas){
+          canvas.width=w
+          canvas.height=hCanvas
+        }
+        const h=canvas.height
+        ctx.clearRect(0,0,w,h)
+        ctx.drawImage(image,0,0,w,hImage)
+        const weightMap={300:'300',400:'normal',500:'500',600:'600',700:'bold',900:'900'}
+        const fontWeightCss=weightMap[fontWeight]||fontWeight
+        const sliceCanvas=computeBestSliceCanvas(image,w,hImage,lineHeight)
+        ctx.save()
+        ctx.font=fontWeightCss+' '+fontSize+'px '+fontFamily
+        ctx.textAlign='center'
+        ctx.textBaseline='middle'
+        ctx.lineWidth=2
+        for(let i=totalLines-1;i>=0;i--){
+          const idxFromTop=i
+          const top=hImage+idxFromTop*lineHeight
+          const bottom=top+lineHeight
+          const centerY=(top+bottom)/2
+          ctx.drawImage(sliceCanvas,0,0,w,sliceCanvas.height,0,top,w,lineHeight)
+          const text=raw[i]
+          const x=w/2
+          ctx.strokeStyle=strokeColor
+          ctx.fillStyle=fontColor
+          ctx.strokeText(text,x,centerY)
+          ctx.fillText(text,x,centerY)
+        }
+        ctx.restore()
+        if(wmType==='image'&&watermarkLoaded&&watermarkImg){
+          ctx.save()
+          ctx.globalAlpha=0.8
+          const ratio=wmSizePercent/100
+          const targetW=w*ratio
+          const scale=targetW/watermarkImg.width
+          const targetH=watermarkImg.height*scale
+          const margin=24
+          let baseX=w/2
+          let baseY=h/2
+          if(wmPosition==='top-left'){baseX=margin+targetW/2;baseY=margin+targetH/2}
+          else if(wmPosition==='top-right'){baseX=w-margin-targetW/2;baseY=margin+targetH/2}
+          else if(wmPosition==='bottom-left'){baseX=margin+targetW/2;baseY=h-margin-targetH/2}
+          else if(wmPosition==='bottom-right'){baseX=w-margin-targetW/2;baseY=h-margin-targetH/2}
+          const dx=targetW*0.6
+          const dy=targetH*0.6
+          for(let i=0;i<wmCount;i++){
+            let x=baseX
+            let y=baseY
+            if(wmPosition==='center'){
+              const offset=i-(wmCount-1)/2
+              x=baseX+offset*dx
+              y=baseY+offset*dy
+            }else{
+              const signX=wmPosition.includes('left')?1:wmPosition.includes('right')?-1:0
+              const signY=wmPosition.includes('top')?1:wmPosition.includes('bottom')?-1:0
+              x=baseX-signX*i*dx
+              y=baseY-signY*i*dy
+            }
+            ctx.drawImage(watermarkImg,x-targetW/2,y-targetH/2,targetW,targetH)
+          }
+          ctx.restore()
+        }else if(wmType==='text'&&wmText){
+          ctx.save()
+          ctx.globalAlpha=0.8
+          const ratio=wmSizePercent/100
+          const baseFontSize=Math.max(14,Math.round(w*ratio/8))
+          ctx.font='600 '+baseFontSize+'px '+fontFamily
+          ctx.textAlign='center'
+          ctx.textBaseline='middle'
+          ctx.strokeStyle='rgba(0,0,0,0.8)'
+          ctx.lineWidth=2
+          ctx.fillStyle='rgba(255,255,255,0.9)'
+          const margin=24
+          let baseX=w/2
+          let baseY=h/2
+          if(wmPosition==='top-left'){baseX=margin;baseY=margin}
+          else if(wmPosition==='top-right'){baseX=w-margin;baseY=margin}
+          else if(wmPosition==='bottom-left'){baseX=margin;baseY=h-margin}
+          else if(wmPosition==='bottom-right'){baseX=w-margin;baseY=h-margin}
+          const dx=baseFontSize*4
+          const dy=baseFontSize*4
+          for(let i=0;i<wmCount;i++){
+            let x=baseX
+            let y=baseY
+            if(wmPosition==='center'){
+              const offset=i-(wmCount-1)/2
+              x=baseX+offset*dx
+              y=baseY+offset*dy
+            }else{
+              const signX=wmPosition.includes('left')?1:wmPosition.includes('right')?-1:0
+              const signY=wmPosition.includes('top')?1:wmPosition.includes('bottom')?-1:0
+              x=baseX-signX*i*dx
+              y=baseY-signY*i*dy
+            }
+            ctx.strokeText(wmText,x,y)
+            ctx.fillText(wmText,x,y)
+          }
+          ctx.restore()
+        }
+        hasRendered=true
+        btnSave.disabled=false
+      }
+      function scheduleRender(){
+        applyFontPreview()
+        if(!image)return
+        render()
+      }
+      function showToast(){
+        toast.classList.remove('hidden')
+        setTimeout(()=>{toast.classList.add('hidden')},1800)
+      }
+      function saveImage(){
+        if(!hasRendered||!canvas.width||!canvas.height)return
+        if(canvas.toBlob){
+          canvas.toBlob(function(blob){
+            if(!blob)return
+            const url=URL.createObjectURL(blob)
+            const a=document.createElement('a')
+            a.href=url
+            a.download='caption.png'
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+            URL.revokeObjectURL(url)
+          },'image/png')
+        }else{
+          const url=canvas.toDataURL('image/png')
+          const a=document.createElement('a')
+          a.href=url
+          a.download='caption.png'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+        }
+      }
+      fileInput.addEventListener('change',handleFile)
+      lineHeightInput.addEventListener('input',scheduleRender)
+      fontSizeInput.addEventListener('input',scheduleRender)
+      fontColorInput.addEventListener('input',scheduleRender)
+      strokeColorInput.addEventListener('input',scheduleRender)
+      fontFamilySelect.addEventListener('change',scheduleRender)
+      fontWeightSelect.addEventListener('change',scheduleRender)
+      linesInput.addEventListener('input',scheduleRender)
+      if(wmTypeSelect)wmTypeSelect.addEventListener('change',function(){updateWatermarkUI();scheduleRender()})
+      if(wmFileInput)wmFileInput.addEventListener('change',handleWatermarkFile)
+      if(wmTextInput)wmTextInput.addEventListener('input',scheduleRender)
+      if(wmCountInput)wmCountInput.addEventListener('input',scheduleRender)
+      if(wmSizeInput)wmSizeInput.addEventListener('input',scheduleRender)
+      if(wmPositionSelect)wmPositionSelect.addEventListener('change',scheduleRender)
+      btnRender.addEventListener('click',function(){
+        if(!image)return
+        render()
+        showToast()
+      })
+      btnSave.addEventListener('click',saveImage)
+      if(!image && placeholder) placeholder.classList.remove('hidden')
+      applyFontPreview()
+      updateWatermarkUI()
+      if(styleSelect){document.body.setAttribute('data-style',styleSelect.value);styleSelect.addEventListener('change',function(){document.body.setAttribute('data-style',this.value)})}
+    })()
+  </script>
+</body>
+</html>

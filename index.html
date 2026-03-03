@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>待办清单</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>待办清单</h1>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn" aria-label="切换主题" title="切换主题">🌓</button>
+        <button id="clearAll" class="text-btn danger" title="清空全部">清空</button>
+      </div>
+    </header>
+    <section class="composer" aria-label="新建任务">
+      <div class="composer-row">
+        <input id="newTitle" type="text" placeholder="输入任务，例如：本周五前提交报告" autocomplete="off">
+        <select id="newPriority" aria-label="优先级">
+          <option value="in">重要不紧急</option>
+          <option value="iu">重要紧急</option>
+          <option value="ui">紧急不重要</option>
+          <option value="nn">不重要不紧急</option>
+        </select>
+        <input id="newDue" type="date" aria-label="到期日">
+        <input id="newTags" type="text" placeholder="标签，逗号分隔">
+        <button id="addTask" class="primary">添加</button>
+      </div>
+      <textarea id="newDesc" rows="2" placeholder="描述（可选）"></textarea>
+    </section>
+    <section class="toolbar" aria-label="工具栏">
+      <div class="filters">
+        <div class="search">
+          <span class="icon" aria-hidden="true">🔎</span>
+          <input id="searchInput" type="search" placeholder="搜索标题或标签">
+        </div>
+        <select id="statusFilter" aria-label="状态">
+          <option value="all">全部</option>
+          <option value="todo">待办</option>
+          <option value="doing">进行中</option>
+          <option value="done">已完成</option>
+        </select>
+        <select id="priorityFilter" aria-label="优先级筛选">
+          <option value="all">全部优先级</option>
+          <option value="iu">重要紧急</option>
+          <option value="in">重要不紧急</option>
+          <option value="ui">紧急不重要</option>
+          <option value="nn">不重要不紧急</option>
+        </select>
+        <select id="sortBy" aria-label="排序">
+          <option value="order">手动排序</option>
+          <option value="created">创建时间</option>
+          <option value="due">到期日</option>
+          <option value="priority">优先级</option>
+          <option value="title">标题</option>
+        </select>
+        <label class="checkbox">
+          <input type="checkbox" id="groupByStatus">
+          <span>按状态分组</span>
+        </label>
+      </div>
+      <div id="bulkBar" class="bulk hidden">
+        <div class="bulk-info"><span id="selectedCount">0</span> 项已选</div>
+        <div class="bulk-actions">
+          <button id="bulkDoing" class="text-btn">设为进行中</button>
+          <button id="bulkDone" class="text-btn">标记完成</button>
+          <button id="bulkDelete" class="text-btn danger">删除</button>
+          <button id="bulkClear" class="text-btn">清除选择</button>
+        </div>
+      </div>
+    </section>
+    <main class="board" id="board" aria-live="polite"></main>
+    <footer class="app-footer">
+      <div class="stats">
+        <span id="countAll">0</span> 项
+        · 待办 <span id="countTodo">0</span>
+        · 进行中 <span id="countDoing">0</span>
+        · 完成 <span id="countDone">0</span>
+      </div>
+      <div class="hints">
+        <span>快捷键：N 新建 · / 搜索 · D 主题</span>
+      </div>
+    </footer>
+  </div>
+  <div id="dialogs"></div>
+  <script src="app.js"></script>
+</body>
+</html>
